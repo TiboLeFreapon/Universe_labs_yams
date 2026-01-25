@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-nati
 import ScoreCard from '../components/ScoreCard';
 import ScoreInputModal from '../components/ScoreInputModal';
 import ScoresSummary from '../components/ScoresSummary';
+import ConfirmationModal from '../components/ConfirmationModal';
 import {
   PlayerScores,
   ScoreCategory,
@@ -44,6 +45,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ScoreCategory | null>(null);
   const [selectedPlayerForDetails, setSelectedPlayerForDetails] = useState<number | null>(null); // Joueur sélectionné pour voir les détails
+  const [confirmExitVisible, setConfirmExitVisible] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const categoryPositionsRef = useRef<{ [key: string]: number }>({});
 
@@ -155,12 +157,25 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
     setSelectedCategory(null);
   };
 
+  const handleBackPress = () => {
+    setConfirmExitVisible(true);
+  };
+
+  const handleConfirmExit = () => {
+    setConfirmExitVisible(false);
+    onBack();
+  };
+
+  const handleCancelExit = () => {
+    setConfirmExitVisible(false);
+  };
+
   return (
     <View style={styles.container}>
       {!isGameFinished && (
         <>
           <View style={styles.currentPlayerIndicator}>
-            <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <TouchableOpacity style={styles.backButton} onPress={handleBackPress}>
               <Text style={styles.backButtonText}>←</Text>
             </TouchableOpacity>
             <View style={styles.currentPlayerInfo}>
@@ -275,6 +290,16 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
         category={selectedCategory || undefined}
         onValidate={handleValidateScore}
         onCancel={handleCancelModal}
+      />
+
+      <ConfirmationModal
+        visible={confirmExitVisible}
+        title="Quitter la partie ?"
+        message="Êtes-vous sûr de vouloir quitter la partie ? Votre progression sera perdue."
+        confirmText="Quitter"
+        cancelText="Annuler"
+        onConfirm={handleConfirmExit}
+        onCancel={handleCancelExit}
       />
     </View>
   );

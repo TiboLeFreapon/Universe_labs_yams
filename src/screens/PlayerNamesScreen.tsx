@@ -31,6 +31,15 @@ export default function PlayerNamesScreen({
     setPlayerNames(newNames);
   };
 
+  const handleFocus = (index: number) => {
+    const defaultName = `Joueur ${index + 1}`;
+    if (playerNames[index] === defaultName) {
+      const newNames = [...playerNames];
+      newNames[index] = '';
+      setPlayerNames(newNames);
+    }
+  };
+
   const handleStartGame = () => {
     // Vérifier que tous les noms ne sont pas vides
     const allNamesFilled = playerNames.every((name) => name.trim().length > 0);
@@ -65,6 +74,7 @@ export default function PlayerNamesScreen({
               placeholder={`Nom du joueur ${index + 1}`}
               value={name}
               onChangeText={(text) => handleNameChange(index, text)}
+              onFocus={() => handleFocus(index)}
               autoCapitalize="words"
             />
           </View>
