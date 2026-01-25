@@ -1,0 +1,161 @@
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { PlayerScores } from '../types/score';
+
+interface ScoresSummaryProps {
+  playerNames: string[];
+  playersScores: PlayerScores[];
+  currentPlayerIndex: number;
+  displayedPlayerIndex: number;
+  onPlayerPress: (playerIndex: number) => void;
+}
+
+// Fonction pour calculer le total d'un joueur (identique à ScoreCard)
+const calculateTotal = (scores: PlayerScores): number => {
+  const upperSectionTotal =
+    (scores.as || 0) +
+    (scores.deux || 0) +
+    (scores.trois || 0) +
+    (scores.quatre || 0) +
+    (scores.cinq || 0) +
+    (scores.six || 0);
+
+  const bonus = upperSectionTotal >= 63 ? 35 : 0;
+  const upperSectionWithBonus = upperSectionTotal + bonus;
+
+  const lowerSectionTotal =
+    (scores.brelan || 0) +
+    (scores.carre || 0) +
+    (scores.full || 0) +
+    (scores.petiteSuite || 0) +
+    (scores.grandeSuite || 0) +
+    (scores.yams || 0) +
+    (scores.chance || 0);
+
+  return upperSectionWithBonus + lowerSectionTotal;
+};
+
+export default function ScoresSummary({
+  playerNames,
+  playersScores,
+  currentPlayerIndex,
+  displayedPlayerIndex,
+  onPlayerPress,
+}: ScoresSummaryProps) {
+  // Calculer les totaux en gardant l'ordre initial
+  const playersWithTotals = playerNames.map((name, index) => ({
+    name,
+    total: calculateTotal(playersScores[index]),
+    index,
+  }));
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Scores en cours</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={styles.scoresContainer}>
+          {playersWithTotals.map((player) => {
+            const isCurrentPlayer = player.index === currentPlayerIndex;
+            const isDisplayed = player.index === displayedPlayerIndex;
+
+            return (
+              <TouchableOpacity
+                key={player.index}
+                style={[
+                  styles.scoreItem,
+                  isCurrentPlayer && styles.scoreItemActive,
+                  isDisplayed && styles.scoreItemDisplayed,
+                ]}
+                onPress={() => onPlayerPress(player.index)}
+              >
+                <Text
+                  style={[
+                    styles.playerName,
+                    isCurrentPlayer && styles.playerNameActive,
+                    isDisplayed && styles.playerNameDisplayed,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {player.name}
+                </Text>
+                <Text
+                  style={[
+                    styles.totalScore,
+                    isCurrentPlayer && styles.totalScoreActive,
+                    isDisplayed && styles.totalScoreDisplayed,
+                  ]}
+                >
+                  {player.total}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  title: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#666',
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  scoresContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  scoreItem: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    minWidth: 100,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  scoreItemActive: {
+    backgroundColor: '#E8F4F8',
+    borderColor: '#4A90E2',
+  },
+  scoreItemDisplayed: {
+    borderColor: '#4CAF50',
+    borderWidth: 3,
+  },
+  playerName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 8,
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  playerNameActive: {
+    color: '#4A90E2',
+    fontWeight: 'bold',
+  },
+  totalScore: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  totalScoreActive: {
+    color: '#4A90E2',
+  },
+  playerNameDisplayed: {
+    fontWeight: 'bold',
+  },
+  totalScoreDisplayed: {
+    color: '#4CAF50',
+  },
+});
