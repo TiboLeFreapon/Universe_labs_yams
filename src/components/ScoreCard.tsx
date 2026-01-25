@@ -1,6 +1,7 @@
 import { useRef, type MutableRefObject } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { PlayerScores, ScoreCategory } from '../types/score';
+import { getLightColor } from '../utils/playerColors';
 
 interface ScoreCardProps {
   playerName: string;
@@ -9,7 +10,9 @@ interface ScoreCardProps {
   onCategoryLayout?: (category: ScoreCategory, y: number) => void;
   isActive?: boolean;
   currentCategory: ScoreCategory | null;
+  playerColor?: string;
 }
+
 
 interface ScoreRowProps {
   label: string;
@@ -19,19 +22,21 @@ interface ScoreRowProps {
   isActive?: boolean;
   isCurrentCategory?: boolean;
   containerYRef: MutableRefObject<number>;
+  playerColor?: string;
 }
 
-function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory, containerYRef }: ScoreRowProps) {
+function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory, containerYRef, playerColor = '#4A90E2' }: ScoreRowProps) {
   const isFilled = value !== null;
   // Toutes les cases vides du joueur actif sont cliquables
   const isClickable = !isFilled && isActive;
+  const lightColor = getLightColor(playerColor);
 
   return (
     <TouchableOpacity
       style={[
         styles.scoreRow,
         isFilled && styles.scoreRowFilled,
-        isClickable && styles.scoreRowActive,
+        isClickable && { ...styles.scoreRowActive, backgroundColor: lightColor, borderLeftColor: playerColor },
       ]}
       onPress={onPress}
       onLayout={(event) => {
@@ -42,7 +47,7 @@ function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory
       disabled={!isClickable}
     >
       <Text style={styles.scoreLabel}>{label}</Text>
-      <Text style={[styles.scoreValue, isFilled && styles.scoreValueFilled]}>
+      <Text style={[styles.scoreValue, isFilled && { color: playerColor }]}>
         {value !== null ? value : '-'}
       </Text>
     </TouchableOpacity>
@@ -56,8 +61,10 @@ export default function ScoreCard({
   onCategoryLayout,
   isActive = false,
   currentCategory,
+  playerColor = '#4A90E2',
 }: ScoreCardProps) {
   const containerYRef = useRef<number>(0);
+  const lightColor = getLightColor(playerColor);
 
   // Calcul des totaux
   const upperSectionTotal =
@@ -84,7 +91,10 @@ export default function ScoreCard({
 
   return (
     <View
-      style={[styles.container, isActive && styles.containerActive]}
+      style={[
+        styles.container,
+        isActive && { ...styles.containerActive, borderColor: playerColor, shadowColor: playerColor },
+      ]}
       onLayout={(event) => {
         containerYRef.current = event.nativeEvent.layout.y;
       }}
@@ -100,6 +110,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'as'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Deux"
@@ -109,6 +120,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'deux'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Trois"
@@ -118,6 +130,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'trois'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Quatre"
@@ -127,6 +140,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'quatre'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Cinq"
@@ -136,6 +150,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'cinq'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Six"
@@ -145,6 +160,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'six'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         
         <View style={styles.totalRow}>
@@ -153,9 +169,9 @@ export default function ScoreCard({
         </View>
         
         {bonus > 0 && (
-          <View style={styles.bonusRow}>
-            <Text style={styles.bonusLabel}>Bonus (+35)</Text>
-            <Text style={styles.bonusValue}>+{bonus}</Text>
+          <View style={[styles.bonusRow, { backgroundColor: lightColor }]}>
+            <Text style={[styles.bonusLabel, { color: playerColor }]}>Bonus (+35)</Text>
+            <Text style={[styles.bonusValue, { color: playerColor }]}>+{bonus}</Text>
           </View>
         )}
         
@@ -176,6 +192,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'brelan'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Carré"
@@ -185,6 +202,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'carre'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Full"
@@ -194,6 +212,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'full'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Petite suite"
@@ -203,6 +222,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'petiteSuite'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Grande suite"
@@ -212,6 +232,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'grandeSuite'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Yams"
@@ -221,6 +242,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'yams'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         <ScoreRow
           label="Chance"
@@ -230,6 +252,7 @@ export default function ScoreCard({
           isActive={isActive}
           isCurrentCategory={currentCategory === 'chance'}
           containerYRef={containerYRef}
+          playerColor={playerColor}
         />
         
         <View style={styles.totalRow}>
@@ -239,9 +262,9 @@ export default function ScoreCard({
       </View>
 
       {/* Grand total */}
-      <View style={styles.grandTotalRow}>
-        <Text style={styles.grandTotalLabel}>TOTAL</Text>
-        <Text style={styles.grandTotalValue}>{grandTotal}</Text>
+      <View style={[styles.grandTotalRow, { backgroundColor: lightColor }]}>
+        <Text style={[styles.grandTotalLabel, { color: playerColor }]}>TOTAL</Text>
+        <Text style={[styles.grandTotalValue, { color: playerColor }]}>{grandTotal}</Text>
       </View>
     </View>
   );
@@ -262,8 +285,6 @@ const styles = StyleSheet.create({
   },
   containerActive: {
     borderWidth: 2,
-    borderColor: '#4A90E2',
-    shadowColor: '#4A90E2',
     shadowOpacity: 0.3,
   },
   section: {
@@ -289,9 +310,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   scoreRowActive: {
-    backgroundColor: '#E8F4F8',
     borderLeftWidth: 4,
-    borderLeftColor: '#4A90E2',
   },
   scoreLabel: {
     fontSize: 16,
@@ -303,9 +322,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     minWidth: 40,
     textAlign: 'right',
-  },
-  scoreValueFilled: {
-    color: '#4A90E2',
   },
   totalRow: {
     flexDirection: 'row',
@@ -333,19 +349,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 10,
-    backgroundColor: '#E8F4F8',
     borderRadius: 6,
     marginTop: 5,
   },
   bonusLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#4A90E2',
   },
   bonusValue: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#4A90E2',
   },
   grandTotalRow: {
     flexDirection: 'row',
@@ -354,17 +367,14 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 10,
     marginTop: 10,
-    backgroundColor: '#4A90E2',
     borderRadius: 8,
   },
   grandTotalLabel: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
   },
   grandTotalValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
   },
 });

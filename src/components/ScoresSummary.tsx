@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
 import { PlayerScores } from '../types/score';
+import { getPlayerColor, getLightColor } from '../utils/playerColors';
 
 interface ScoresSummaryProps {
   playerNames: string[];
@@ -56,20 +57,24 @@ export default function ScoresSummary({
           {playersWithTotals.map((player) => {
             const isCurrentPlayer = player.index === currentPlayerIndex;
             const isDisplayed = player.index === displayedPlayerIndex;
+            const playerColor = getPlayerColor(player.index);
+            const lightColor = getLightColor(playerColor);
 
             return (
               <TouchableOpacity
                 key={player.index}
                 style={[
                   styles.scoreItem,
-                  isCurrentPlayer && styles.scoreItemActive,
-                  isDisplayed && styles.scoreItemDisplayed,
+                  { backgroundColor: lightColor },
+                  isCurrentPlayer && { ...styles.scoreItemActive, borderColor: playerColor },
+                  isDisplayed && { ...styles.scoreItemDisplayed, borderColor: playerColor },
                 ]}
                 onPress={() => onPlayerPress(player.index)}
               >
                 <Text
                   style={[
                     styles.playerName,
+                    { color: playerColor },
                     isCurrentPlayer && styles.playerNameActive,
                     isDisplayed && styles.playerNameDisplayed,
                   ]}
@@ -80,6 +85,7 @@ export default function ScoresSummary({
                 <Text
                   style={[
                     styles.totalScore,
+                    { color: playerColor },
                     isCurrentPlayer && styles.totalScoreActive,
                     isDisplayed && styles.totalScoreDisplayed,
                   ]}
@@ -116,7 +122,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   scoreItem: {
-    backgroundColor: '#f5f5f5',
     borderRadius: 8,
     padding: 12,
     minWidth: 100,
@@ -125,37 +130,32 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   scoreItemActive: {
-    backgroundColor: '#E8F4F8',
-    borderColor: '#4A90E2',
+    borderWidth: 3,
   },
   scoreItemDisplayed: {
-    borderColor: '#4CAF50',
     borderWidth: 3,
   },
   playerName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
     marginTop: 8,
     marginBottom: 4,
     textAlign: 'center',
   },
   playerNameActive: {
-    color: '#4A90E2',
     fontWeight: 'bold',
   },
   totalScore: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
   },
   totalScoreActive: {
-    color: '#4A90E2',
+    // La couleur est déjà définie dynamiquement
   },
   playerNameDisplayed: {
     fontWeight: 'bold',
   },
   totalScoreDisplayed: {
-    color: '#4CAF50',
+    // La couleur est déjà définie dynamiquement
   },
 });

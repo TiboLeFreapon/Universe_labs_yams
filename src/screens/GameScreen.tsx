@@ -9,6 +9,7 @@ import {
   ScoreCategory,
   CATEGORY_LABELS,
 } from '../types/score';
+import { getPlayerColor, getLightColor } from '../utils/playerColors';
 
 interface GameScreenProps {
   playerNames: string[];
@@ -174,16 +175,16 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
     <View style={styles.container}>
       {!isGameFinished && (
         <>
-          <View style={styles.currentPlayerIndicator}>
+          <View style={[styles.currentPlayerIndicator, { backgroundColor: getLightColor(getPlayerColor(displayedPlayerIndex)) }]}>
             <TouchableOpacity style={styles.backButton} onPress={handleBackPress}>
-              <Text style={styles.backButtonText}>←</Text>
+              <Text style={[styles.backButtonText, { color: getPlayerColor(displayedPlayerIndex) }]}>←</Text>
             </TouchableOpacity>
             <View style={styles.currentPlayerInfo}>
-              <Text style={styles.currentPlayerText}>
+              <Text style={[styles.currentPlayerText, { color: getPlayerColor(displayedPlayerIndex) }]}>
                 {displayedPlayerIndex === currentPlayerIndex ? '🎲 ' : ''}
                 {playerNames[displayedPlayerIndex]}
               </Text>
-              <Text style={styles.currentPlayerSubtext}>
+              <Text style={[styles.currentPlayerSubtext, { color: getPlayerColor(displayedPlayerIndex) }]}>
                 {getFilledCasesCount(playersScores[displayedPlayerIndex])}/13 cases remplies
                 {displayedPlayerIndex !== currentPlayerIndex && ' (Consultation)'}
               </Text>
@@ -203,6 +204,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
               onCategoryLayout={handleCategoryLayout}
               isActive={displayedPlayerIndex === currentPlayerIndex}
               currentCategory={null}
+              playerColor={getPlayerColor(displayedPlayerIndex)}
             />
           </ScrollView>
 
@@ -276,6 +278,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                   onScorePress={() => {}}
                   isActive={false}
                   currentCategory={null}
+                  playerColor={getPlayerColor(selectedPlayerForDetails)}
                 />
               </ScrollView>
             </>
@@ -316,14 +319,12 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 20,
-    color: '#fff',
     fontWeight: '600',
   },
   placeholder: {
     width: 40,
   },
   currentPlayerIndicator: {
-    backgroundColor: '#4A90E2',
     paddingVertical: 16,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -335,13 +336,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   currentPlayerText: {
-    color: '#fff',
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 4,
   },
   currentPlayerSubtext: {
-    color: '#fff',
     fontSize: 14,
     opacity: 0.9,
   },
