@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import ScoreCard from '../components/ScoreCard';
 import ScoreInputModal from '../components/ScoreInputModal';
 import ScoresSummary from '../components/ScoresSummary';
@@ -10,6 +11,11 @@ import {
   CATEGORY_LABELS,
 } from '../types/score';
 import { getPlayerColor, getLightColor } from '../utils/playerColors';
+
+interface MoveEntry {
+  playerIndex: number;
+  category: ScoreCategory;
+}
 
 interface GameScreenProps {
   playerNames: string[];
@@ -47,6 +53,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   const [selectedCategory, setSelectedCategory] = useState<ScoreCategory | null>(null);
   const [selectedPlayerForDetails, setSelectedPlayerForDetails] = useState<number | null>(null); // Joueur sélectionné pour voir les détails
   const [confirmExitVisible, setConfirmExitVisible] = useState(false);
+  const [moveHistory, setMoveHistory] = useState<MoveEntry[]>([]);
   const scrollViewRef = useRef<ScrollView>(null);
   const categoryPositionsRef = useRef<{ [key: string]: number }>({});
 
@@ -96,6 +103,9 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   const handleValidateScore = (score: number) => {
     if (selectedCategory === null) return;
 
+    // Enregistrer le coup dans l'historique pour pouvoir annuler
+    setMoveHistory((prev) => [...prev, { playerIndex: currentPlayerIndex, category: selectedCategory }]);
+
     // Mettre à jour le score du joueur actif
     setPlayersScores((prev) => {
       const newScores = [...prev];
@@ -114,6 +124,41 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
     const nextPlayerIndex = (currentPlayerIndex + 1) % numberOfPlayers;
     setCurrentPlayerIndex(nextPlayerIndex);
     setDisplayedPlayerIndex(nextPlayerIndex); // Afficher automatiquement le nouveau joueur actif
+  };
+
+  const handleUndo = () => {
+    if (moveHistory.length === 0) return;
+
+    const last = moveHistory[moveHistory.length - 1];
+    setMoveHistory((prev) => prev.slice(0, -1));
+
+    setModalVisible(false);
+    setSelectedCategory(null);
+
+    // Remettre la case à null
+    setPlayersScores((prev) => {
+      const newScores = prev.map((s) => ({ ...s }));
+      newScores[last.playerIndex] = {
+        ...newScores[last.playerIndex],
+        [last.category]: null,
+      };
+      return newScores;
+    });
+
+    // Revenir au joueur dont on annule le coup et afficher sa carte
+    setCurrentPlayerIndex(last.playerIndex);
+    setDisplayedPlayerIndex(last.playerIndex);
+
+    // Scroller vers la catégorie annulée (après re-render, ex. si undo depuis "Partie terminée")
+    const position = categoryPositionsRef.current[last.category];
+    if (position !== undefined) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollTo({
+          y: Math.max(0, position - 100),
+          animated: true,
+        });
+      }, 150);
+    }
   };
 
   const handlePlayerPress = (playerIndex: number) => {
@@ -189,7 +234,23 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                 {displayedPlayerIndex !== currentPlayerIndex && ' (Consultation)'}
               </Text>
             </View>
-            <View style={styles.placeholder} />
+            {moveHistory.length > 0 ? (
+              <TouchableOpacity
+                style={[
+                  styles.undoButton,
+                  {
+                    backgroundColor: getLightColor(getPlayerColor(displayedPlayerIndex)),
+                    borderColor: getPlayerColor(displayedPlayerIndex),
+                  },
+                ]}
+                onPress={handleUndo}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Feather name="rotate-ccw" size={22} color={getPlayerColor(displayedPlayerIndex)} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.placeholder} />
+            )}
           </View>
 
           <ScrollView
@@ -225,7 +286,17 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
               <Text style={styles.backButtonText}>←</Text>
             </TouchableOpacity>
             <Text style={styles.gameFinishedText}>🎉 Partie terminée !</Text>
-            <View style={styles.placeholder} />
+            {moveHistory.length > 0 ? (
+              <TouchableOpacity
+                style={styles.undoButtonFinished}
+                onPress={handleUndo}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Feather name="rotate-ccw" size={22} color="#fff" />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.placeholder} />
+            )}
           </View>
 
           {selectedPlayerForDetails === null ? (
@@ -323,6 +394,22 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 40,
+  },
+  undoButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+  },
+  undoButtonFinished: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.25)',
   },
   currentPlayerIndicator: {
     paddingVertical: 16,
