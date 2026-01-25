@@ -236,17 +236,11 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
             </View>
             {moveHistory.length > 0 ? (
               <TouchableOpacity
-                style={[
-                  styles.undoButton,
-                  {
-                    backgroundColor: getLightColor(getPlayerColor(displayedPlayerIndex)),
-                    borderColor: getPlayerColor(displayedPlayerIndex),
-                  },
-                ]}
+                style={styles.undoButton}
                 onPress={handleUndo}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="rotate-ccw" size={22} color={getPlayerColor(displayedPlayerIndex)} />
+                <Feather name="rotate-ccw" size={24} color={getPlayerColor(displayedPlayerIndex)} />
               </TouchableOpacity>
             ) : (
               <View style={styles.placeholder} />
@@ -292,7 +286,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                 onPress={handleUndo}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="rotate-ccw" size={22} color="#fff" />
+                <Feather name="rotate-ccw" size={24} color="#fff" />
               </TouchableOpacity>
             ) : (
               <View style={styles.placeholder} />
@@ -398,18 +392,14 @@ const styles = StyleSheet.create({
   undoButton: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
   },
   undoButtonFinished: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.25)',
   },
   currentPlayerIndicator: {
     paddingVertical: 16,

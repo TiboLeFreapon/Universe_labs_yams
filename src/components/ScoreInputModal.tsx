@@ -48,9 +48,9 @@ export default function ScoreInputModal({
     ? UPPER_SECTION_CHOICES[category as keyof typeof UPPER_SECTION_CHOICES]
     : [];
 
-  // Brelan et Carré : score limité à 30 max
-  const isBrelanOrCarre = category === 'brelan' || category === 'carre';
-  const BRELAN_CARRE_MAX = 30;
+  // Brelan, Carré et Chance (section basse) : score limité à 30 max
+  const isMax30Category = category === 'brelan' || category === 'carre' || category === 'chance';
+  const LOWER_SECTION_MAX_30 = 30;
 
   // Scores fixes pour chaque catégorie
   const getFixedScore = (): number => {
@@ -71,7 +71,7 @@ export default function ScoreInputModal({
   const handleValidate = () => {
     const score = parseInt(scoreInput, 10);
     if (isNaN(score) || score < 0) return;
-    if (isBrelanOrCarre && score > BRELAN_CARRE_MAX) return;
+    if (isMax30Category && score > LOWER_SECTION_MAX_30) return;
     onValidate(score);
   };
 
@@ -80,7 +80,7 @@ export default function ScoreInputModal({
     scoreInput &&
     !isNaN(parsedScore) &&
     parsedScore >= 0 &&
-    (!isBrelanOrCarre || parsedScore <= BRELAN_CARRE_MAX);
+    (!isMax30Category || parsedScore <= LOWER_SECTION_MAX_30);
 
   const handleFait = () => {
     if (isFixedScoreCategory) {
@@ -137,13 +137,13 @@ export default function ScoreInputModal({
               <>
                 <TextInput
                   style={styles.input}
-                  placeholder={isBrelanOrCarre ? 'Score (max 30)' : 'Entrez le score'}
+                  placeholder={isMax30Category ? 'Score (max 30)' : 'Entrez le score'}
                   keyboardType="number-pad"
                   value={scoreInput}
                   onChangeText={setScoreInput}
                   autoFocus
                 />
-                {isBrelanOrCarre && (
+                {isMax30Category && (
                   <Text style={styles.hintText}>Score maximum : 30</Text>
                 )}
               </>
