@@ -50,6 +50,20 @@ export const ROUNDS_ORDER: ScoreCategory[] = [
   'chance',
 ];
 
+// Choix prédéfinis pour la section haute (5 dés max)
+// As: 0 à 5 | Deux: 0, 2, 4, 6, 8, 10 | etc.
+export const UPPER_SECTION_CHOICES: Record<
+  'as' | 'deux' | 'trois' | 'quatre' | 'cinq' | 'six',
+  number[]
+> = {
+  as: [0, 1, 2, 3, 4, 5],
+  deux: [0, 2, 4, 6, 8, 10],
+  trois: [0, 3, 6, 9, 12, 15],
+  quatre: [0, 4, 8, 12, 16, 20],
+  cinq: [0, 5, 10, 15, 20, 25],
+  six: [0, 6, 12, 18, 24, 30],
+};
+
 // Labels des catégories
 export const CATEGORY_LABELS: Record<ScoreCategory, string> = {
   as: 'As',

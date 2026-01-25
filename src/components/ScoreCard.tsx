@@ -23,7 +23,6 @@ interface ScoreRowProps {
 
 function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory, containerYRef }: ScoreRowProps) {
   const isFilled = value !== null;
-  console.log('isFilled', isFilled);
   // Toutes les cases vides du joueur actif sont cliquables
   const isClickable = !isFilled && isActive;
 

@@ -9,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { CATEGORY_LABELS, ScoreCategory } from '../types/score';
+import { CATEGORY_LABELS, ScoreCategory, UPPER_SECTION_CHOICES } from '../types/score';
 
 interface ScoreInputModalProps {
   visible: boolean;
@@ -36,9 +36,21 @@ export default function ScoreInputModal({
     }
   }, [visible]);
 
-  // Catégories avec scores fixes
+  // Catégories avec scores fixes (section basse)
   const fixedScoreCategories: ScoreCategory[] = ['full', 'yams', 'petiteSuite', 'grandeSuite'];
   const isFixedScoreCategory = category && fixedScoreCategories.includes(category);
+
+  // Catégories section haute avec choix prédéfinis (5 dés max)
+  const upperSectionCategories = ['as', 'deux', 'trois', 'quatre', 'cinq', 'six'] as const;
+  const isUpperSectionCategory =
+    category && upperSectionCategories.includes(category as (typeof upperSectionCategories)[number]);
+  const upperChoices = category && isUpperSectionCategory
+    ? UPPER_SECTION_CHOICES[category as keyof typeof UPPER_SECTION_CHOICES]
+    : [];
+
+  // Brelan et Carré : score limité à 30 max
+  const isBrelanOrCarre = category === 'brelan' || category === 'carre';
+  const BRELAN_CARRE_MAX = 30;
 
   // Scores fixes pour chaque catégorie
   const getFixedScore = (): number => {
@@ -58,10 +70,17 @@ export default function ScoreInputModal({
 
   const handleValidate = () => {
     const score = parseInt(scoreInput, 10);
-    if (!isNaN(score) && score >= 0) {
-      onValidate(score);
-    }
+    if (isNaN(score) || score < 0) return;
+    if (isBrelanOrCarre && score > BRELAN_CARRE_MAX) return;
+    onValidate(score);
   };
+
+  const parsedScore = parseInt(scoreInput, 10);
+  const canValidate =
+    scoreInput &&
+    !isNaN(parsedScore) &&
+    parsedScore >= 0 &&
+    (!isBrelanOrCarre || parsedScore <= BRELAN_CARRE_MAX);
 
   const handleFait = () => {
     if (isFixedScoreCategory) {
@@ -73,6 +92,10 @@ export default function ScoreInputModal({
     onValidate(0);
   };
 
+  const handleUpperChoice = (value: number) => {
+    onValidate(value);
+  };
+
   return (
     <Modal visible={visible} transparent animationType="slide">
       <KeyboardAvoidingView
@@ -81,6 +104,13 @@ export default function ScoreInputModal({
       >
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={onCancel}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Text style={styles.closeButtonText}>×</Text>
+            </TouchableOpacity>
             <Text style={styles.title}>Saisir le score</Text>
             <Text style={styles.playerInfo}>{playerName}</Text>
             <Text style={styles.categoryInfo}>{categoryLabel}</Text>
@@ -91,40 +121,55 @@ export default function ScoreInputModal({
                   Score: {getFixedScore()} points
                 </Text>
               </View>
+            ) : isUpperSectionCategory ? (
+              <View style={styles.choicesContainer}>
+                {upperChoices.map((value) => (
+                  <TouchableOpacity
+                    key={value}
+                    style={styles.choiceButton}
+                    onPress={() => handleUpperChoice(value)}
+                  >
+                    <Text style={styles.choiceButtonText}>{value}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             ) : (
-              <TextInput
-                style={styles.input}
-                placeholder="Entrez le score"
-                keyboardType="number-pad"
-                value={scoreInput}
-                onChangeText={setScoreInput}
-                autoFocus
-              />
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder={isBrelanOrCarre ? 'Score (max 30)' : 'Entrez le score'}
+                  keyboardType="number-pad"
+                  value={scoreInput}
+                  onChangeText={setScoreInput}
+                  autoFocus
+                />
+                {isBrelanOrCarre && (
+                  <Text style={styles.hintText}>Score maximum : 30</Text>
+                )}
+              </>
             )}
 
-            <View style={styles.buttonContainer}>
-              <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-                <Text style={styles.cancelButtonText}>Annuler</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.blockButton} onPress={handleBlock}>
-                <Text style={styles.blockButtonText}>Bloquer (0)</Text>
-              </TouchableOpacity>
-
-              {isFixedScoreCategory ? (
-                <TouchableOpacity style={styles.faitButton} onPress={handleFait}>
-                  <Text style={styles.faitButtonText}>Fait</Text>
+            {!isUpperSectionCategory && (
+              <View style={styles.buttonContainer}>
+                <TouchableOpacity style={styles.blockButton} onPress={handleBlock}>
+                  <Text style={styles.blockButtonText}>Bloquer (0)</Text>
                 </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  style={[styles.validateButton, !scoreInput && styles.validateButtonDisabled]}
-                  onPress={handleValidate}
-                  disabled={!scoreInput}
-                >
-                  <Text style={styles.validateButtonText}>Valider</Text>
-                </TouchableOpacity>
-              )}
-            </View>
+
+                {isFixedScoreCategory ? (
+                  <TouchableOpacity style={styles.faitButton} onPress={handleFait}>
+                    <Text style={styles.faitButtonText}>Fait</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.validateButton, !canValidate && styles.validateButtonDisabled]}
+                    onPress={handleValidate}
+                    disabled={!canValidate}
+                  >
+                    <Text style={styles.validateButtonText}>Valider</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -148,6 +193,25 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
+    position: 'relative',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#f0f0f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  closeButtonText: {
+    fontSize: 28,
+    lineHeight: 32,
+    color: '#666',
+    fontWeight: '300',
   },
   title: {
     fontSize: 24,
@@ -176,21 +240,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
+  hintText: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: -12,
+    marginBottom: 12,
+  },
   buttonContainer: {
     width: '100%',
     gap: 12,
-  },
-  cancelButton: {
-    backgroundColor: '#e0e0e0',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    color: '#666',
-    fontSize: 16,
-    fontWeight: '600',
   },
   blockButton: {
     backgroundColor: '#ff9800',
@@ -230,6 +288,29 @@ const styles = StyleSheet.create({
   fixedScoreText: {
     fontSize: 24,
     fontWeight: 'bold',
+    color: '#4A90E2',
+  },
+  choicesContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 20,
+  },
+  choiceButton: {
+    width: '30%',
+    minWidth: 70,
+    backgroundColor: '#E8F4F8',
+    borderWidth: 2,
+    borderColor: '#4A90E2',
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  choiceButtonText: {
+    fontSize: 18,
+    fontWeight: '600',
     color: '#4A90E2',
   },
   faitButton: {
