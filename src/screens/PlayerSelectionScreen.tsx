@@ -1,16 +1,29 @@
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface PlayerSelectionScreenProps {
   onStartGame: (numberOfPlayers: number) => void;
 }
 
 export default function PlayerSelectionScreen({ onStartGame }: PlayerSelectionScreenProps) {
+  const { colors, toggleTheme, mode } = useTheme();
   const playerOptions = [2, 3, 4, 5, 6];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Compteur de Yams</Text>
-      <Text style={styles.subtitle}>Sélectionnez le nombre de joueurs</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
+        <View style={styles.placeholder} />
+        <Text style={[styles.title, { color: colors.text }]}>Compteur de Yams</Text>
+        <TouchableOpacity
+          style={styles.themeToggle}
+          onPress={toggleTheme}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={24} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Sélectionnez le nombre de joueurs</Text>
       
       <View style={styles.buttonContainer}>
         {playerOptions.map((num) => (
@@ -30,20 +43,32 @@ export default function PlayerSelectionScreen({ onStartGame }: PlayerSelectionSc
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
   },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 10,
+  },
+  placeholder: {
+    width: 40,
+  },
+  themeToggle: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 10,
   },
   subtitle: {
     fontSize: 18,
-    color: '#666',
     marginBottom: 40,
   },
   buttonContainer: {

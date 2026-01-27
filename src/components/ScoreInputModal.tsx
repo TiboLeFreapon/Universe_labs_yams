@@ -10,6 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import { CATEGORY_LABELS, ScoreCategory, UPPER_SECTION_CHOICES } from '../types/score';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ScoreInputModalProps {
   visible: boolean;
@@ -28,6 +29,7 @@ export default function ScoreInputModal({
   onValidate,
   onCancel,
 }: ScoreInputModalProps) {
+  const { colors } = useTheme();
   const [scoreInput, setScoreInput] = useState('');
 
   useEffect(() => {
@@ -103,21 +105,21 @@ export default function ScoreInputModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
             <TouchableOpacity
-              style={styles.closeButton}
+              style={[styles.closeButton, { backgroundColor: colors.inputBackground }]}
               onPress={onCancel}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Text style={styles.closeButtonText}>×</Text>
+              <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>×</Text>
             </TouchableOpacity>
-            <Text style={styles.title}>Saisir le score</Text>
-            <Text style={styles.playerInfo}>{playerName}</Text>
-            <Text style={styles.categoryInfo}>{categoryLabel}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Saisir le score</Text>
+            <Text style={[styles.playerInfo, { color: '#4A90E2' }]}>{playerName}</Text>
+            <Text style={[styles.categoryInfo, { color: colors.textSecondary }]}>{categoryLabel}</Text>
 
             {isFixedScoreCategory ? (
-              <View style={styles.fixedScoreContainer}>
-                <Text style={styles.fixedScoreText}>
+              <View style={[styles.fixedScoreContainer, { backgroundColor: colors.inputBackground }]}>
+                <Text style={[styles.fixedScoreText, { color: '#4A90E2' }]}>
                   Score: {getFixedScore()} points
                 </Text>
               </View>
@@ -126,25 +128,26 @@ export default function ScoreInputModal({
                 {upperChoices.map((value) => (
                   <TouchableOpacity
                     key={value}
-                    style={styles.choiceButton}
+                    style={[styles.choiceButton, { backgroundColor: colors.inputBackground, borderColor: '#4A90E2' }]}
                     onPress={() => handleUpperChoice(value)}
                   >
-                    <Text style={styles.choiceButtonText}>{value}</Text>
+                    <Text style={[styles.choiceButtonText, { color: '#4A90E2' }]}>{value}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
             ) : (
               <>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: '#4A90E2', color: colors.text }]}
                   placeholder={isMax30Category ? 'Score (max 30)' : 'Entrez le score'}
+                  placeholderTextColor={colors.textTertiary}
                   keyboardType="number-pad"
                   value={scoreInput}
                   onChangeText={setScoreInput}
                   autoFocus
                 />
                 {isMax30Category && (
-                  <Text style={styles.hintText}>Score maximum : 30</Text>
+                  <Text style={[styles.hintText, { color: colors.textSecondary }]}>Score maximum : 30</Text>
                 )}
               </>
             )}
@@ -189,7 +192,6 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   modalContent: {
-    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -202,7 +204,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#f0f0f0',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
@@ -210,30 +211,25 @@ const styles = StyleSheet.create({
   closeButtonText: {
     fontSize: 28,
     lineHeight: 32,
-    color: '#666',
     fontWeight: '300',
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
     marginBottom: 10,
   },
   playerInfo: {
     fontSize: 18,
-    color: '#4A90E2',
     fontWeight: '600',
     marginBottom: 5,
   },
   categoryInfo: {
     fontSize: 16,
-    color: '#666',
     marginBottom: 20,
   },
   input: {
     width: '100%',
     borderWidth: 2,
-    borderColor: '#4A90E2',
     borderRadius: 8,
     padding: 16,
     fontSize: 20,
@@ -242,7 +238,6 @@ const styles = StyleSheet.create({
   },
   hintText: {
     fontSize: 14,
-    color: '#666',
     marginTop: -12,
     marginBottom: 12,
   },
@@ -280,7 +275,6 @@ const styles = StyleSheet.create({
   fixedScoreContainer: {
     width: '100%',
     padding: 20,
-    backgroundColor: '#f0f8ff',
     borderRadius: 8,
     marginBottom: 20,
     alignItems: 'center',
@@ -288,7 +282,6 @@ const styles = StyleSheet.create({
   fixedScoreText: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#4A90E2',
   },
   choicesContainer: {
     width: '100%',
@@ -301,9 +294,7 @@ const styles = StyleSheet.create({
   choiceButton: {
     width: '30%',
     minWidth: 70,
-    backgroundColor: '#E8F4F8',
     borderWidth: 2,
-    borderColor: '#4A90E2',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -311,7 +302,6 @@ const styles = StyleSheet.create({
   choiceButtonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#4A90E2',
   },
   faitButton: {
     backgroundColor: '#4CAF50',

@@ -11,6 +11,7 @@ import {
   CATEGORY_LABELS,
 } from '../types/score';
 import { getPlayerColor, getLightColor } from '../utils/playerColors';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface MoveEntry {
   playerIndex: number;
@@ -23,6 +24,7 @@ interface GameScreenProps {
 }
 
 export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
+  const { colors, toggleTheme, mode } = useTheme();
   const numberOfPlayers = playerNames.length;
 
   // Initialiser les scores pour chaque joueur
@@ -217,7 +219,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {!isGameFinished && (
         <>
           <View style={[styles.currentPlayerIndicator, { backgroundColor: getLightColor(getPlayerColor(displayedPlayerIndex)) }]}>
@@ -234,17 +236,26 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                 {displayedPlayerIndex !== currentPlayerIndex && ' (Consultation)'}
               </Text>
             </View>
-            {moveHistory.length > 0 ? (
+            <View style={styles.rightButtons}>
               <TouchableOpacity
-                style={styles.undoButton}
-                onPress={handleUndo}
+                style={styles.themeToggle}
+                onPress={toggleTheme}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="rotate-ccw" size={24} color={getPlayerColor(displayedPlayerIndex)} />
+                <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={getPlayerColor(displayedPlayerIndex)} />
               </TouchableOpacity>
-            ) : (
-              <View style={styles.placeholder} />
-            )}
+              {moveHistory.length > 0 ? (
+                <TouchableOpacity
+                  style={styles.undoButton}
+                  onPress={handleUndo}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Feather name="rotate-ccw" size={24} color={getPlayerColor(displayedPlayerIndex)} />
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.placeholder} />
+              )}
+            </View>
           </View>
 
           <ScrollView
@@ -280,22 +291,31 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
               <Text style={styles.backButtonText}>←</Text>
             </TouchableOpacity>
             <Text style={styles.gameFinishedText}>🎉 Partie terminée !</Text>
-            {moveHistory.length > 0 ? (
+            <View style={styles.rightButtons}>
               <TouchableOpacity
-                style={styles.undoButtonFinished}
-                onPress={handleUndo}
+                style={styles.themeToggle}
+                onPress={toggleTheme}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="rotate-ccw" size={24} color="#fff" />
+                <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color="#fff" />
               </TouchableOpacity>
-            ) : (
-              <View style={styles.placeholder} />
-            )}
+              {moveHistory.length > 0 ? (
+                <TouchableOpacity
+                  style={styles.undoButtonFinished}
+                  onPress={handleUndo}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Feather name="rotate-ccw" size={24} color="#fff" />
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.placeholder} />
+              )}
+            </View>
           </View>
 
           {selectedPlayerForDetails === null ? (
             <ScrollView style={styles.content} contentContainerStyle={styles.resultsContainer}>
-              <Text style={styles.resultsTitle}>Classement final</Text>
+              <Text style={[styles.resultsTitle, { color: colors.text }]}>Classement final</Text>
               
               {playerNames
                 .map((name, index) => ({
@@ -309,31 +329,32 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                     key={player.index}
                     style={[
                       styles.playerResultCard,
+                      { backgroundColor: colors.cardBackground, borderColor: 'transparent' },
                       rank === 0 && styles.playerResultCardFirst,
                     ]}
                     onPress={() => handlePlayerDetailsPress(player.index)}
                   >
-                    <View style={styles.rankBadge}>
-                      <Text style={styles.rankBadgeText}>
+                    <View style={[styles.rankBadge, { backgroundColor: colors.surface }]}>
+                      <Text style={[styles.rankBadgeText, { color: colors.text }]}>
                         {rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : `#${rank + 1}`}
                       </Text>
                     </View>
                     <View style={styles.playerResultInfo}>
-                      <Text style={styles.playerResultName}>{player.name}</Text>
-                      <Text style={styles.playerResultScore}>{player.total} points</Text>
+                      <Text style={[styles.playerResultName, { color: colors.text }]}>{player.name}</Text>
+                      <Text style={[styles.playerResultScore, { color: colors.textSecondary }]}>{player.total} points</Text>
                     </View>
-                    <Text style={styles.chevron}>›</Text>
+                    <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
                   </TouchableOpacity>
                 ))}
             </ScrollView>
           ) : (
             <>
-              <View style={styles.detailsHeader}>
+              <View style={[styles.detailsHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
                 <TouchableOpacity
                   style={styles.backToResultsButton}
                   onPress={handleCloseDetails}
                 >
-                  <Text style={styles.backToResultsText}>← Retour au classement</Text>
+                  <Text style={[styles.backToResultsText, { color: '#4A90E2' }]}>← Retour au classement</Text>
                 </TouchableOpacity>
               </View>
               <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
@@ -376,7 +397,6 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
   },
   backButton: {
     padding: 8,
@@ -388,6 +408,17 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 40,
+  },
+  rightButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeToggle: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   undoButton: {
     width: 40,
@@ -446,12 +477,10 @@ const styles = StyleSheet.create({
   resultsTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
     marginBottom: 24,
     textAlign: 'center',
   },
   playerResultCard: {
-    backgroundColor: '#fff',
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
@@ -466,7 +495,6 @@ const styles = StyleSheet.create({
     shadowRadius: 3.84,
     elevation: 3,
     borderWidth: 2,
-    borderColor: 'transparent',
   },
   playerResultCardFirst: {
     borderColor: '#FFD700',
@@ -476,7 +504,6 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#f5f5f5',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -484,7 +511,6 @@ const styles = StyleSheet.create({
   rankBadgeText: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333',
   },
   playerResultInfo: {
     flex: 1,
@@ -492,31 +518,25 @@ const styles = StyleSheet.create({
   playerResultName: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
     marginBottom: 4,
   },
   playerResultScore: {
     fontSize: 16,
-    color: '#666',
   },
   chevron: {
     fontSize: 24,
-    color: '#999',
     fontWeight: '300',
   },
   detailsHeader: {
-    backgroundColor: '#fff',
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
   },
   backToResultsButton: {
     padding: 8,
   },
   backToResultsText: {
     fontSize: 16,
-    color: '#4A90E2',
     fontWeight: '600',
   },
 });

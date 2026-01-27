@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
 import { PlayerScores } from '../types/score';
 import { getPlayerColor, getLightColor } from '../utils/playerColors';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ScoresSummaryProps {
   playerNames: string[];
@@ -42,6 +43,7 @@ export default function ScoresSummary({
   displayedPlayerIndex,
   onPlayerPress,
 }: ScoresSummaryProps) {
+  const { colors } = useTheme();
   // Calculer les totaux en gardant l'ordre initial
   const playersWithTotals = playerNames.map((name, index) => ({
     name,
@@ -50,8 +52,8 @@ export default function ScoresSummary({
   }));
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Scores en cours</Text>
+    <View style={[styles.container, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      <Text style={[styles.title, { color: colors.textSecondary }]}>Scores en cours</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.scoresContainer}>
           {playersWithTotals.map((player) => {
@@ -103,16 +105,13 @@ export default function ScoresSummary({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
   title: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#666',
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,

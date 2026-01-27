@@ -2,6 +2,7 @@ import { useRef, type MutableRefObject } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { PlayerScores, ScoreCategory } from '../types/score';
 import { getLightColor } from '../utils/playerColors';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ScoreCardProps {
   playerName: string;
@@ -26,6 +27,7 @@ interface ScoreRowProps {
 }
 
 function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory, containerYRef, playerColor = '#4A90E2' }: ScoreRowProps) {
+  const { colors } = useTheme();
   const isFilled = value !== null;
   // Toutes les cases vides du joueur actif sont cliquables
   const isClickable = !isFilled && isActive;
@@ -35,7 +37,8 @@ function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory
     <TouchableOpacity
       style={[
         styles.scoreRow,
-        isFilled && styles.scoreRowFilled,
+        { borderBottomColor: colors.borderLight },
+        isFilled && { ...styles.scoreRowFilled, backgroundColor: colors.cardFilled },
         isClickable && { ...styles.scoreRowActive, backgroundColor: lightColor, borderLeftColor: playerColor },
       ]}
       onPress={onPress}
@@ -46,8 +49,8 @@ function ScoreRow({ label, value, onPress, onLayout, isActive, isCurrentCategory
       }}
       disabled={!isClickable}
     >
-      <Text style={styles.scoreLabel}>{label}</Text>
-      <Text style={[styles.scoreValue, isFilled && { color: playerColor }]}>
+      <Text style={[styles.scoreLabel, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.scoreValue, { color: colors.textTertiary }, isFilled && { color: playerColor }]}>
         {value !== null ? value : '-'}
       </Text>
     </TouchableOpacity>
@@ -63,6 +66,7 @@ export default function ScoreCard({
   currentCategory,
   playerColor = '#4A90E2',
 }: ScoreCardProps) {
+  const { colors } = useTheme();
   const containerYRef = useRef<number>(0);
   const lightColor = getLightColor(playerColor);
 
@@ -93,6 +97,7 @@ export default function ScoreCard({
     <View
       style={[
         styles.container,
+        { backgroundColor: colors.cardBackground, borderBottomColor: colors.borderLight },
         isActive && { ...styles.containerActive, borderColor: playerColor, shadowColor: playerColor },
       ]}
       onLayout={(event) => {
@@ -101,7 +106,7 @@ export default function ScoreCard({
     >
       {/* Section haute */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Section haute</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Section haute</Text>
         <ScoreRow
           label="As"
           value={scores.as}
@@ -163,9 +168,9 @@ export default function ScoreCard({
           playerColor={playerColor}
         />
         
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total section haute</Text>
-          <Text style={styles.totalValue}>{upperSectionTotal}</Text>
+        <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
+          <Text style={[styles.totalLabel, { color: colors.text }]}>Total section haute</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>{upperSectionTotal}</Text>
         </View>
         
         {bonus > 0 && (
@@ -175,15 +180,15 @@ export default function ScoreCard({
           </View>
         )}
         
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total avec bonus</Text>
-          <Text style={styles.totalValue}>{upperSectionWithBonus}</Text>
+        <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
+          <Text style={[styles.totalLabel, { color: colors.text }]}>Total avec bonus</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>{upperSectionWithBonus}</Text>
         </View>
       </View>
 
       {/* Section basse */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Section basse</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Section basse</Text>
         <ScoreRow
           label="Brelan"
           value={scores.brelan}
@@ -255,9 +260,9 @@ export default function ScoreCard({
           playerColor={playerColor}
         />
         
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total section basse</Text>
-          <Text style={styles.totalValue}>{lowerSectionTotal}</Text>
+        <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
+          <Text style={[styles.totalLabel, { color: colors.text }]}>Total section basse</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>{lowerSectionTotal}</Text>
         </View>
       </View>
 
@@ -272,7 +277,6 @@ export default function ScoreCard({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
     padding: 20,
     shadowColor: '#000',
     shadowOffset: {
@@ -293,7 +297,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#666',
     marginBottom: 10,
   },
   scoreRow: {
@@ -303,10 +306,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
   },
   scoreRowFilled: {
-    backgroundColor: '#f9f9f9',
     opacity: 0.7,
   },
   scoreRowActive: {
@@ -314,11 +315,9 @@ const styles = StyleSheet.create({
   },
   scoreLabel: {
     fontSize: 16,
-    color: '#333',
   },
   scoreValue: {
     fontSize: 16,
-    color: '#999',
     fontWeight: '600',
     minWidth: 40,
     textAlign: 'right',
@@ -331,17 +330,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 5,
     borderTopWidth: 2,
-    borderTopColor: '#e0e0e0',
   },
   totalLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
   },
   totalValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
   },
   bonusRow: {
     flexDirection: 'row',

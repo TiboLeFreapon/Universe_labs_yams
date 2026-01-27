@@ -9,6 +9,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface PlayerNamesScreenProps {
   numberOfPlayers: number;
@@ -21,6 +23,7 @@ export default function PlayerNamesScreen({
   onStartGame,
   onBack,
 }: PlayerNamesScreenProps) {
+  const { colors, toggleTheme, mode } = useTheme();
   const [playerNames, setPlayerNames] = useState<string[]>(
     Array.from({ length: numberOfPlayers }, (_, i) => `Joueur ${i + 1}`)
   );
@@ -50,28 +53,35 @@ export default function PlayerNamesScreen({
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Text style={styles.backButtonText}>← Retour</Text>
+          <Text style={[styles.backButtonText, { color: '#4A90E2' }]}>← Retour</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Noms des joueurs</Text>
-        <View style={styles.placeholder} />
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Noms des joueurs</Text>
+        <TouchableOpacity
+          style={styles.themeToggle}
+          onPress={toggleTheme}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={colors.text} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
-        <Text style={styles.instruction}>
+        <Text style={[styles.instruction, { color: colors.textSecondary }]}>
           Entrez les noms des {numberOfPlayers} joueurs
         </Text>
 
         {playerNames.map((name, index) => (
           <View key={index} style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Joueur {index + 1}</Text>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>Joueur {index + 1}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.inputBorder, color: colors.text }]}
               placeholder={`Nom du joueur ${index + 1}`}
+              placeholderTextColor={colors.textTertiary}
               value={name}
               onChangeText={(text) => handleNameChange(index, text)}
               onFocus={() => handleFocus(index)}
@@ -91,7 +101,6 @@ export default function PlayerNamesScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
   },
   header: {
     flexDirection: 'row',
@@ -99,25 +108,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
   },
   backButton: {
     padding: 8,
   },
   backButtonText: {
     fontSize: 16,
-    color: '#4A90E2',
     fontWeight: '600',
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333',
   },
-  placeholder: {
-    width: 80,
+  themeToggle: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,
@@ -127,7 +135,6 @@ const styles = StyleSheet.create({
   },
   instruction: {
     fontSize: 16,
-    color: '#666',
     marginBottom: 24,
     textAlign: 'center',
   },
@@ -137,17 +144,13 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#fff',
     borderWidth: 2,
-    borderColor: '#e0e0e0',
     borderRadius: 8,
     padding: 16,
     fontSize: 16,
-    color: '#333',
   },
   startButton: {
     backgroundColor: '#4A90E2',
