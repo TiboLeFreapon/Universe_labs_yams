@@ -81,6 +81,7 @@ export default function ScoreCard({
 
   const bonus = upperSectionTotal >= 63 ? 35 : 0;
   const upperSectionWithBonus = upperSectionTotal + bonus;
+  const pointsNeededForBonus = Math.max(0, 63 - upperSectionTotal);
 
   const lowerSectionTotal =
     (scores.brelan || 0) +
@@ -90,8 +91,6 @@ export default function ScoreCard({
     (scores.grandeSuite || 0) +
     (scores.yams || 0) +
     (scores.chance || 0);
-
-  const grandTotal = upperSectionWithBonus + lowerSectionTotal;
 
   return (
     <View
@@ -169,8 +168,10 @@ export default function ScoreCard({
         />
         
         <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
-          <Text style={[styles.totalLabel, { color: colors.text }]}>Total section haute</Text>
-          <Text style={[styles.totalValue, { color: colors.text }]}>{upperSectionTotal}</Text>
+          <Text style={[styles.totalLabel, { color: colors.text }]}>Points manquants pour bonus</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>
+            {pointsNeededForBonus > 0 ? pointsNeededForBonus : 'Bonus atteint'}
+          </Text>
         </View>
         
         {bonus > 0 && (
@@ -265,12 +266,6 @@ export default function ScoreCard({
           <Text style={[styles.totalValue, { color: colors.text }]}>{lowerSectionTotal}</Text>
         </View>
       </View>
-
-      {/* Grand total */}
-      <View style={[styles.grandTotalRow, { backgroundColor: lightColor }]}>
-        <Text style={[styles.grandTotalLabel, { color: playerColor }]}>TOTAL</Text>
-        <Text style={[styles.grandTotalValue, { color: playerColor }]}>{grandTotal}</Text>
-      </View>
     </View>
   );
 }
@@ -354,23 +349,6 @@ const styles = StyleSheet.create({
   },
   bonusValue: {
     fontSize: 14,
-    fontWeight: 'bold',
-  },
-  grandTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 15,
-    paddingHorizontal: 10,
-    marginTop: 10,
-    borderRadius: 8,
-  },
-  grandTotalLabel: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  grandTotalValue: {
-    fontSize: 20,
     fontWeight: 'bold',
   },
 });

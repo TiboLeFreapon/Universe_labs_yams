@@ -218,6 +218,18 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
     setConfirmExitVisible(false);
   };
 
+  const handleRestart = () => {
+    // Réinitialiser tous les scores
+    setPlayersScores(Array.from({ length: numberOfPlayers }, () => ({ ...initialScores })));
+    // Réinitialiser le tour de jeu
+    setCurrentPlayerIndex(0);
+    setDisplayedPlayerIndex(0);
+    // Réinitialiser l'historique
+    setMoveHistory([]);
+    // Réinitialiser la sélection de joueur pour les détails
+    setSelectedPlayerForDetails(null);
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {!isGameFinished && (
@@ -346,6 +358,13 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                     <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
                   </TouchableOpacity>
                 ))}
+              
+              <TouchableOpacity
+                style={[styles.restartButton, { backgroundColor: '#4A90E2' }]}
+                onPress={handleRestart}
+              >
+                <Text style={styles.restartButtonText}>Recommencer</Text>
+              </TouchableOpacity>
             </ScrollView>
           ) : (
             <>
@@ -538,5 +557,25 @@ const styles = StyleSheet.create({
   backToResultsText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  restartButton: {
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  restartButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
   },
 });
