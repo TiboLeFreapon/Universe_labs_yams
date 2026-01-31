@@ -154,9 +154,6 @@ export default function ScoreInputModal({
 
             {!isUpperSectionCategory && (
               <View style={styles.buttonContainer}>
-                <TouchableOpacity style={styles.blockButton} onPress={handleBlock}>
-                  <Text style={styles.blockButtonText}>Bloquer (0)</Text>
-                </TouchableOpacity>
 
                 {isFixedScoreCategory ? (
                   <TouchableOpacity style={styles.faitButton} onPress={handleFait}>
@@ -171,6 +168,11 @@ export default function ScoreInputModal({
                     <Text style={styles.validateButtonText}>Valider</Text>
                   </TouchableOpacity>
                 )}
+
+                
+              <TouchableOpacity style={styles.blockButton} onPress={handleBlock}>
+                  <Text style={styles.blockButtonText}>Bloquer (0)</Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>
