@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { CATEGORY_LABELS, ScoreCategory, UPPER_SECTION_CHOICES } from '../types/score';
 import { useTheme } from '../contexts/ThemeContext';
+import { DieFace } from '../svg';
 
 interface ScoreInputModalProps {
   visible: boolean;
@@ -49,6 +50,13 @@ export default function ScoreInputModal({
   const upperChoices = category && isUpperSectionCategory
     ? UPPER_SECTION_CHOICES[category as keyof typeof UPPER_SECTION_CHOICES]
     : [];
+
+  // Face du dé pour la section haute (as=1, deux=2, ... six=6)
+  const upperSectionFaceMap = { as: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 } as const;
+  const upperFace =
+    category && isUpperSectionCategory
+      ? upperSectionFaceMap[category as keyof typeof upperSectionFaceMap]
+      : 1;
 
   // Brelan, Carré et Chance (section basse) : score limité à 30 max
   const isMax30Category = category === 'brelan' || category === 'carre' || category === 'chance';
@@ -125,15 +133,30 @@ export default function ScoreInputModal({
               </View>
             ) : isUpperSectionCategory ? (
               <View style={styles.choicesContainer}>
-                {upperChoices.map((value) => (
-                  <TouchableOpacity
-                    key={value}
-                    style={[styles.choiceButton, { backgroundColor: colors.inputBackground, borderColor: '#4A90E2' }]}
-                    onPress={() => handleUpperChoice(value)}
-                  >
-                    <Text style={[styles.choiceButtonText, { color: '#4A90E2' }]}>{value}</Text>
-                  </TouchableOpacity>
-                ))}
+                {upperChoices.map((value) => {
+                  const diceCount = value / upperFace;
+                  return (
+                    <TouchableOpacity
+                      key={value}
+                      style={[styles.choiceButton, { backgroundColor: colors.inputBackground, borderColor: '#4A90E2' }]}
+                      onPress={() => handleUpperChoice(value)}
+                    >
+                      <View style={styles.diceRow}>
+                        {diceCount > 0 &&
+                          Array.from({ length: diceCount }).map((_, i) => (
+                            <DieFace
+                              key={i}
+                              face={upperFace}
+                              size={28}
+                              fill={colors.surface}
+                              pipColor="#4A90E2"
+                            />
+                          ))}
+                      </View>
+                      <Text style={[styles.choiceButtonText, { color: '#4A90E2' }]}>{value}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             ) : (
               <>
@@ -287,19 +310,25 @@ const styles = StyleSheet.create({
   },
   choicesContainer: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    flexDirection: 'column',
     gap: 10,
     marginBottom: 20,
   },
   choiceButton: {
-    width: '30%',
-    minWidth: 70,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderWidth: 2,
     borderRadius: 8,
     paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  diceRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    gap: 4,
   },
   choiceButtonText: {
     fontSize: 18,
