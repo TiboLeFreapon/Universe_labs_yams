@@ -64,6 +64,43 @@ export const UPPER_SECTION_CHOICES: Record<
   six: [0, 6, 12, 18, 24, 30],
 };
 
+// Mode de jeu
+export type GameMode = 'classic' | 'triple';
+
+// Triple Yams : 3 colonnes par joueur
+export type TripleColumnType = 'libre' | 'basEnHaut' | 'hautEnBas';
+
+export interface TriplePlayerScores {
+  libre: PlayerScores;
+  basEnHaut: PlayerScores;
+  hautEnBas: PlayerScores;
+}
+
+// Ordre de remplissage bas → haut (de Chance à As)
+export const ROUNDS_ORDER_BOTTOM_UP: ScoreCategory[] = [...ROUNDS_ORDER].reverse();
+
+// Prochaine case remplissable pour la colonne "bas en haut"
+export function getNextFillableBasEnHaut(scores: PlayerScores): ScoreCategory | null {
+  for (const cat of ROUNDS_ORDER_BOTTOM_UP) {
+    if (scores[cat] === null) return cat;
+  }
+  return null;
+}
+
+// Prochaine case remplissable pour la colonne "haut en bas"
+export function getNextFillableHautEnBas(scores: PlayerScores): ScoreCategory | null {
+  for (const cat of ROUNDS_ORDER) {
+    if (scores[cat] === null) return cat;
+  }
+  return null;
+}
+
+export const TRIPLE_COLUMN_LABELS: Record<TripleColumnType, string> = {
+  libre: 'Libre',
+  basEnHaut: 'Bas → Haut',
+  hautEnBas: 'Haut → Bas',
+};
+
 // Labels des catégories
 export const CATEGORY_LABELS: Record<ScoreCategory, string> = {
   as: 'As',

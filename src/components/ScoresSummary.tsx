@@ -1,53 +1,46 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
-import { PlayerScores } from '../types/score';
+import { PlayerScores, TriplePlayerScores, GameMode } from '../types/score';
 import { getPlayerColor, getLightColor } from '../utils/playerColors';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface ScoresSummaryProps {
+  gameMode: GameMode;
   playerNames: string[];
   playersScores: PlayerScores[];
+  triplePlayersScores?: TriplePlayerScores[];
   currentPlayerIndex: number;
   displayedPlayerIndex: number;
   onPlayerPress: (playerIndex: number) => void;
 }
 
-// Fonction pour calculer le total d'un joueur (identique à ScoreCard)
 const calculateTotal = (scores: PlayerScores): number => {
   const upperSectionTotal =
-    (scores.as || 0) +
-    (scores.deux || 0) +
-    (scores.trois || 0) +
-    (scores.quatre || 0) +
-    (scores.cinq || 0) +
-    (scores.six || 0);
-
+    (scores.as || 0) + (scores.deux || 0) + (scores.trois || 0) +
+    (scores.quatre || 0) + (scores.cinq || 0) + (scores.six || 0);
   const bonus = upperSectionTotal >= 63 ? 35 : 0;
-  const upperSectionWithBonus = upperSectionTotal + bonus;
-
   const lowerSectionTotal =
-    (scores.brelan || 0) +
-    (scores.carre || 0) +
-    (scores.full || 0) +
-    (scores.petiteSuite || 0) +
-    (scores.grandeSuite || 0) +
-    (scores.yams || 0) +
-    (scores.chance || 0);
-
-  return upperSectionWithBonus + lowerSectionTotal;
+    (scores.brelan || 0) + (scores.carre || 0) + (scores.full || 0) +
+    (scores.petiteSuite || 0) + (scores.grandeSuite || 0) + (scores.yams || 0) + (scores.chance || 0);
+  return upperSectionTotal + bonus + lowerSectionTotal;
 };
 
+const calculateTotalTriple = (t: TriplePlayerScores): number =>
+  calculateTotal(t.libre) + calculateTotal(t.basEnHaut) + calculateTotal(t.hautEnBas);
+
 export default function ScoresSummary({
+  gameMode,
   playerNames,
   playersScores,
+  triplePlayersScores,
   currentPlayerIndex,
   displayedPlayerIndex,
   onPlayerPress,
 }: ScoresSummaryProps) {
   const { colors } = useTheme();
-  // Calculer les totaux en gardant l'ordre initial
+  const isTriple = gameMode === 'triple' && triplePlayersScores != null;
   const playersWithTotals = playerNames.map((name, index) => ({
     name,
-    total: calculateTotal(playersScores[index]),
+    total: isTriple ? calculateTotalTriple(triplePlayersScores[index]) : calculateTotal(playersScores[index]),
     index,
   }));
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, SafeAreaView } from 'react-native';
 // Import du contexte de thème
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import { GameMode } from './src/types/score';
 import PlayerSelectionScreen from './src/screens/PlayerSelectionScreen';
 import PlayerNamesScreen from './src/screens/PlayerNamesScreen';
 import GameScreen from './src/screens/GameScreen';
@@ -12,10 +13,12 @@ type Screen = 'selection' | 'names' | 'game';
 function AppContent() {
   const { colors, mode } = useTheme();
   const [currentScreen, setCurrentScreen] = useState<Screen>('selection');
+  const [gameMode, setGameMode] = useState<GameMode>('classic');
   const [numberOfPlayers, setNumberOfPlayers] = useState<number>(0);
   const [playerNames, setPlayerNames] = useState<string[]>([]);
 
-  const handlePlayerCountSelected = (players: number) => {
+  const handleStartSelection = (mode: GameMode, players: number) => {
+    setGameMode(mode);
     setNumberOfPlayers(players);
     setCurrentScreen('names');
   };
@@ -27,6 +30,7 @@ function AppContent() {
 
   const handleBackToSelection = () => {
     setCurrentScreen('selection');
+    setGameMode('classic');
     setNumberOfPlayers(0);
     setPlayerNames([]);
   };
@@ -39,7 +43,7 @@ function AppContent() {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {currentScreen === 'selection' && (
-        <PlayerSelectionScreen onStartGame={handlePlayerCountSelected} />
+        <PlayerSelectionScreen onStartGame={handleStartSelection} />
       )}
       {currentScreen === 'names' && (
         <PlayerNamesScreen
@@ -49,7 +53,7 @@ function AppContent() {
         />
       )}
       {currentScreen === 'game' && (
-        <GameScreen playerNames={playerNames} onBack={handleBackToNames} />
+        <GameScreen gameMode={gameMode} playerNames={playerNames} onBack={handleBackToNames} />
       )}
     </SafeAreaView>
   );

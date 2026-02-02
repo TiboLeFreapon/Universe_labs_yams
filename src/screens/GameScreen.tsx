@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import ScoreCard from '../components/ScoreCard';
+import TripleScoreCard from '../components/TripleScoreCard';
 import ScoreInputModal from '../components/ScoreInputModal';
 import ScoresSummary from '../components/ScoresSummary';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -9,6 +10,10 @@ import {
   PlayerScores,
   ScoreCategory,
   CATEGORY_LABELS,
+  TRIPLE_COLUMN_LABELS,
+  GameMode,
+  TriplePlayerScores,
+  TripleColumnType,
 } from '../types/score';
 import { getPlayerColor, getLightColor } from '../utils/playerColors';
 import { useTheme } from '../contexts/ThemeContext';
@@ -16,82 +21,94 @@ import { useTheme } from '../contexts/ThemeContext';
 interface MoveEntry {
   playerIndex: number;
   category: ScoreCategory;
+  column?: TripleColumnType;
 }
 
 interface GameScreenProps {
+  gameMode: GameMode;
   playerNames: string[];
   onBack: () => void;
 }
 
-export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
+const initialScores: PlayerScores = {
+  as: null, deux: null, trois: null, quatre: null, cinq: null, six: null,
+  brelan: null, carre: null, full: null, petiteSuite: null, grandeSuite: null, yams: null, chance: null,
+};
+
+function createInitialTripleScores(): TriplePlayerScores {
+  return {
+    libre: { ...initialScores },
+    basEnHaut: { ...initialScores },
+    hautEnBas: { ...initialScores },
+  };
+}
+
+export default function GameScreen({ gameMode, playerNames, onBack }: GameScreenProps) {
   const { colors, toggleTheme, mode } = useTheme();
   const numberOfPlayers = playerNames.length;
+  const isTriple = gameMode === 'triple';
 
-  // Initialiser les scores pour chaque joueur
-  const initialScores: PlayerScores = {
-    as: null,
-    deux: null,
-    trois: null,
-    quatre: null,
-    cinq: null,
-    six: null,
-    brelan: null,
-    carre: null,
-    full: null,
-    petiteSuite: null,
-    grandeSuite: null,
-    yams: null,
-    chance: null,
-  };
-
+  // Scores classiques ou triple
   const [playersScores, setPlayersScores] = useState<PlayerScores[]>(
-    Array.from({ length: numberOfPlayers }, () => ({ ...initialScores }))
+    isTriple ? [] : Array.from({ length: numberOfPlayers }, () => ({ ...initialScores }))
+  );
+  const [triplePlayersScores, setTriplePlayersScores] = useState<TriplePlayerScores[]>(
+    isTriple ? Array.from({ length: numberOfPlayers }, () => createInitialTripleScores()) : []
   );
 
   // Gestion du tour de jeu
-  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0); // 0 à numberOfPlayers-1
-  const [displayedPlayerIndex, setDisplayedPlayerIndex] = useState(0); // Joueur actuellement affiché
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [displayedPlayerIndex, setDisplayedPlayerIndex] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<ScoreCategory | null>(null);
-  const [selectedPlayerForDetails, setSelectedPlayerForDetails] = useState<number | null>(null); // Joueur sélectionné pour voir les détails
+  const [selectedColumn, setSelectedColumn] = useState<TripleColumnType | null>(null);
+  const [selectedPlayerForDetails, setSelectedPlayerForDetails] = useState<number | null>(null);
   const [confirmExitVisible, setConfirmExitVisible] = useState(false);
   const [moveHistory, setMoveHistory] = useState<MoveEntry[]>([]);
   const scrollViewRef = useRef<ScrollView>(null);
   const categoryPositionsRef = useRef<{ [key: string]: number }>({});
 
-  // Vérifier si la partie est terminée (tous les joueurs ont rempli toutes leurs cases)
-  const isGameFinished = playersScores.every((scores) =>
-    Object.values(scores).every((value) => value !== null)
-  );
+  const isGameFinished = isTriple
+    ? triplePlayersScores.every((t) =>
+        Object.values(t.libre).every((v) => v !== null) &&
+        Object.values(t.basEnHaut).every((v) => v !== null) &&
+        Object.values(t.hautEnBas).every((v) => v !== null)
+      )
+    : playersScores.every((scores) => Object.values(scores).every((value) => value !== null));
 
-  // Compter le nombre de cases remplies pour chaque joueur
-  const getFilledCasesCount = (scores: PlayerScores): number => {
-    return Object.values(scores).filter((value) => value !== null).length;
-  };
+  const getFilledCasesCount = (scores: PlayerScores): number =>
+    Object.values(scores).filter((value) => value !== null).length;
+
+  const getTripleFilledCasesCount = (t: TriplePlayerScores): number =>
+    getFilledCasesCount(t.libre) + getFilledCasesCount(t.basEnHaut) + getFilledCasesCount(t.hautEnBas);
 
   const handleScorePress = (playerIndex: number, category: ScoreCategory) => {
-    // Vérifier que c'est le tour du joueur actif
-    if (playerIndex !== currentPlayerIndex) {
-      return;
-    }
+    if (playerIndex !== currentPlayerIndex) return;
+    if (playersScores[playerIndex][category] !== null) return;
 
-    // Vérifier que la case n'est pas déjà remplie
-    if (playersScores[playerIndex][category] !== null) {
-      return;
-    }
-
-    // Scroller vers la case sélectionnée
     const position = categoryPositionsRef.current[category];
     if (position !== undefined && scrollViewRef.current) {
-      scrollViewRef.current.scrollTo({
-        y: position - 100, // Offset pour laisser de l'espace en haut
-        animated: true,
-      });
+      scrollViewRef.current.scrollTo({ y: position - 100, animated: true });
     }
-
-    // Ouvrir la modal après un court délai pour laisser le scroll se faire
     setTimeout(() => {
       setSelectedCategory(category);
+      setSelectedColumn(null);
+      setModalVisible(true);
+    }, 300);
+  };
+
+  const handleTripleScorePress = (playerIndex: number, column: TripleColumnType, category: ScoreCategory) => {
+    if (playerIndex !== currentPlayerIndex) return;
+    const t = triplePlayersScores[playerIndex];
+    if (t[column][category] !== null) return;
+
+    const position = categoryPositionsRef.current[category];
+    if (position !== undefined && scrollViewRef.current) {
+      scrollViewRef.current.scrollTo({ y: position - 100, animated: true });
+    }
+    setTimeout(() => {
+      setSelectedCategory(category);
+      setSelectedColumn(column);
       setModalVisible(true);
     }, 300);
   };
@@ -105,27 +122,41 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   const handleValidateScore = (score: number) => {
     if (selectedCategory === null) return;
 
-    // Enregistrer le coup dans l'historique pour pouvoir annuler
-    setMoveHistory((prev) => [...prev, { playerIndex: currentPlayerIndex, category: selectedCategory }]);
+    setMoveHistory((prev) => [
+      ...prev,
+      { playerIndex: currentPlayerIndex, category: selectedCategory, column: selectedColumn ?? undefined },
+    ]);
 
-    // Mettre à jour le score du joueur actif
-    setPlayersScores((prev) => {
-      const newScores = [...prev];
-      newScores[currentPlayerIndex] = {
-        ...newScores[currentPlayerIndex],
-        [selectedCategory]: score,
-      };
-      return newScores;
-    });
+    if (isTriple && selectedColumn !== null) {
+      setTriplePlayersScores((prev) => {
+        const next = prev.map((t) => ({ ...t }));
+        next[currentPlayerIndex] = {
+          ...next[currentPlayerIndex],
+          [selectedColumn]: {
+            ...next[currentPlayerIndex][selectedColumn],
+            [selectedCategory]: score,
+          },
+        };
+        return next;
+      });
+    } else {
+      setPlayersScores((prev) => {
+        const newScores = [...prev];
+        newScores[currentPlayerIndex] = {
+          ...newScores[currentPlayerIndex],
+          [selectedCategory]: score,
+        };
+        return newScores;
+      });
+    }
 
-    // Fermer la modal
     setModalVisible(false);
     setSelectedCategory(null);
+    setSelectedColumn(null);
 
-    // Passer au joueur suivant
     const nextPlayerIndex = (currentPlayerIndex + 1) % numberOfPlayers;
     setCurrentPlayerIndex(nextPlayerIndex);
-    setDisplayedPlayerIndex(nextPlayerIndex); // Afficher automatiquement le nouveau joueur actif
+    setDisplayedPlayerIndex(nextPlayerIndex);
   };
 
   const handleUndo = () => {
@@ -133,32 +164,37 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
 
     const last = moveHistory[moveHistory.length - 1];
     setMoveHistory((prev) => prev.slice(0, -1));
-
     setModalVisible(false);
     setSelectedCategory(null);
+    setSelectedColumn(null);
 
-    // Remettre la case à null
-    setPlayersScores((prev) => {
-      const newScores = prev.map((s) => ({ ...s }));
-      newScores[last.playerIndex] = {
-        ...newScores[last.playerIndex],
-        [last.category]: null,
-      };
-      return newScores;
-    });
+    if (last.column !== undefined) {
+      setTriplePlayersScores((prev) => {
+        const next = prev.map((t) => ({ ...t }));
+        next[last.playerIndex] = {
+          ...next[last.playerIndex],
+          [last.column!]: {
+            ...next[last.playerIndex][last.column!],
+            [last.category]: null,
+          },
+        };
+        return next;
+      });
+    } else {
+      setPlayersScores((prev) => {
+        const newScores = prev.map((s) => ({ ...s }));
+        newScores[last.playerIndex] = { ...newScores[last.playerIndex], [last.category]: null };
+        return newScores;
+      });
+    }
 
-    // Revenir au joueur dont on annule le coup et afficher sa carte
     setCurrentPlayerIndex(last.playerIndex);
     setDisplayedPlayerIndex(last.playerIndex);
 
-    // Scroller vers la catégorie annulée (après re-render, ex. si undo depuis "Partie terminée")
     const position = categoryPositionsRef.current[last.category];
     if (position !== undefined) {
       setTimeout(() => {
-        scrollViewRef.current?.scrollTo({
-          y: Math.max(0, position - 100),
-          animated: true,
-        });
+        scrollViewRef.current?.scrollTo({ y: Math.max(0, position - 100), animated: true });
       }, 150);
     }
   };
@@ -167,30 +203,19 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
     setDisplayedPlayerIndex(playerIndex);
   };
 
-  // Fonction pour calculer le total d'un joueur
   const calculateTotal = (scores: PlayerScores): number => {
     const upperSectionTotal =
-      (scores.as || 0) +
-      (scores.deux || 0) +
-      (scores.trois || 0) +
-      (scores.quatre || 0) +
-      (scores.cinq || 0) +
-      (scores.six || 0);
-
+      (scores.as || 0) + (scores.deux || 0) + (scores.trois || 0) +
+      (scores.quatre || 0) + (scores.cinq || 0) + (scores.six || 0);
     const bonus = upperSectionTotal >= 63 ? 35 : 0;
-    const upperSectionWithBonus = upperSectionTotal + bonus;
-
     const lowerSectionTotal =
-      (scores.brelan || 0) +
-      (scores.carre || 0) +
-      (scores.full || 0) +
-      (scores.petiteSuite || 0) +
-      (scores.grandeSuite || 0) +
-      (scores.yams || 0) +
-      (scores.chance || 0);
-
-    return upperSectionWithBonus + lowerSectionTotal;
+      (scores.brelan || 0) + (scores.carre || 0) + (scores.full || 0) +
+      (scores.petiteSuite || 0) + (scores.grandeSuite || 0) + (scores.yams || 0) + (scores.chance || 0);
+    return upperSectionTotal + bonus + lowerSectionTotal;
   };
+
+  const calculateTotalTriple = (t: TriplePlayerScores): number =>
+    calculateTotal(t.libre) + calculateTotal(t.basEnHaut) + calculateTotal(t.hautEnBas);
 
   const handlePlayerDetailsPress = (playerIndex: number) => {
     setSelectedPlayerForDetails(playerIndex);
@@ -203,6 +228,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   const handleCancelModal = () => {
     setModalVisible(false);
     setSelectedCategory(null);
+    setSelectedColumn(null);
   };
 
   const handleBackPress = () => {
@@ -219,14 +245,14 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
   };
 
   const handleRestart = () => {
-    // Réinitialiser tous les scores
-    setPlayersScores(Array.from({ length: numberOfPlayers }, () => ({ ...initialScores })));
-    // Réinitialiser le tour de jeu
+    if (isTriple) {
+      setTriplePlayersScores(Array.from({ length: numberOfPlayers }, () => createInitialTripleScores()));
+    } else {
+      setPlayersScores(Array.from({ length: numberOfPlayers }, () => ({ ...initialScores })));
+    }
     setCurrentPlayerIndex(0);
     setDisplayedPlayerIndex(0);
-    // Réinitialiser l'historique
     setMoveHistory([]);
-    // Réinitialiser la sélection de joueur pour les détails
     setSelectedPlayerForDetails(null);
   };
 
@@ -244,7 +270,9 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                 {playerNames[displayedPlayerIndex]}
               </Text>
               <Text style={[styles.currentPlayerSubtext, { color: getPlayerColor(displayedPlayerIndex) }]}>
-                {getFilledCasesCount(playersScores[displayedPlayerIndex])}/13 cases remplies
+                {isTriple
+                  ? `${getTripleFilledCasesCount(triplePlayersScores[displayedPlayerIndex])}/39 cases remplies`
+                  : `${getFilledCasesCount(playersScores[displayedPlayerIndex])}/13 cases remplies`}
                 {displayedPlayerIndex !== currentPlayerIndex && ' (Consultation)'}
               </Text>
             </View>
@@ -275,20 +303,35 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
             style={styles.content}
             contentContainerStyle={styles.contentContainer}
           >
-            <ScoreCard
-              playerName={playerNames[displayedPlayerIndex]}
-              scores={playersScores[displayedPlayerIndex]}
-              onScorePress={(category) => handleScorePress(displayedPlayerIndex, category)}
-              onCategoryLayout={handleCategoryLayout}
-              isActive={displayedPlayerIndex === currentPlayerIndex}
-              currentCategory={null}
-              playerColor={getPlayerColor(displayedPlayerIndex)}
-            />
+            {isTriple ? (
+              <TripleScoreCard
+                playerName={playerNames[displayedPlayerIndex]}
+                scores={triplePlayersScores[displayedPlayerIndex]}
+                onScorePress={(column, category) => handleTripleScorePress(displayedPlayerIndex, column, category)}
+                onCategoryLayout={(col, cat, y) => { categoryPositionsRef.current[cat] = y; }}
+                isActive={displayedPlayerIndex === currentPlayerIndex}
+                currentColumn={selectedColumn}
+                currentCategory={selectedCategory}
+                playerColor={getPlayerColor(displayedPlayerIndex)}
+              />
+            ) : (
+              <ScoreCard
+                playerName={playerNames[displayedPlayerIndex]}
+                scores={playersScores[displayedPlayerIndex]}
+                onScorePress={(category) => handleScorePress(displayedPlayerIndex, category)}
+                onCategoryLayout={handleCategoryLayout}
+                isActive={displayedPlayerIndex === currentPlayerIndex}
+                currentCategory={null}
+                playerColor={getPlayerColor(displayedPlayerIndex)}
+              />
+            )}
           </ScrollView>
 
           <ScoresSummary
+            gameMode={gameMode}
             playerNames={playerNames}
             playersScores={playersScores}
+            triplePlayersScores={isTriple ? triplePlayersScores : undefined}
             currentPlayerIndex={currentPlayerIndex}
             displayedPlayerIndex={displayedPlayerIndex}
             onPlayerPress={handlePlayerPress}
@@ -332,7 +375,7 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
               {playerNames
                 .map((name, index) => ({
                   name,
-                  total: calculateTotal(playersScores[index]),
+                  total: isTriple ? calculateTotalTriple(triplePlayersScores[index]) : calculateTotal(playersScores[index]),
                   index,
                 }))
                 .sort((a, b) => b.total - a.total)
@@ -377,14 +420,26 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
                 </TouchableOpacity>
               </View>
               <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
-                <ScoreCard
-                  playerName={playerNames[selectedPlayerForDetails]}
-                  scores={playersScores[selectedPlayerForDetails]}
-                  onScorePress={() => {}}
-                  isActive={false}
-                  currentCategory={null}
-                  playerColor={getPlayerColor(selectedPlayerForDetails)}
-                />
+                {isTriple ? (
+                  <TripleScoreCard
+                    playerName={playerNames[selectedPlayerForDetails]}
+                    scores={triplePlayersScores[selectedPlayerForDetails]}
+                    onScorePress={() => {}}
+                    isActive={false}
+                    currentColumn={null}
+                    currentCategory={null}
+                    playerColor={getPlayerColor(selectedPlayerForDetails)}
+                  />
+                ) : (
+                  <ScoreCard
+                    playerName={playerNames[selectedPlayerForDetails]}
+                    scores={playersScores[selectedPlayerForDetails]}
+                    onScorePress={() => {}}
+                    isActive={false}
+                    currentCategory={null}
+                    playerColor={getPlayerColor(selectedPlayerForDetails)}
+                  />
+                )}
               </ScrollView>
             </>
           )}
@@ -394,7 +449,13 @@ export default function GameScreen({ playerNames, onBack }: GameScreenProps) {
       <ScoreInputModal
         visible={modalVisible}
         playerName={playerNames[currentPlayerIndex]}
-        categoryLabel={selectedCategory ? CATEGORY_LABELS[selectedCategory] : ''}
+        categoryLabel={
+          selectedCategory
+            ? (selectedColumn
+                ? `${TRIPLE_COLUMN_LABELS[selectedColumn]} – ${CATEGORY_LABELS[selectedCategory]}`
+                : CATEGORY_LABELS[selectedCategory])
+            : ''
+        }
         category={selectedCategory || undefined}
         onValidate={handleValidateScore}
         onCancel={handleCancelModal}
